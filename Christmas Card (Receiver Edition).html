@@ -1,0 +1,1671 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Merry Christmas</title>
+
+  <!--
+    To edit your card (cover image, text, fonts, dinos, sounds),
+    scroll to CARD_CONFIG at the top of <script>.
+  -->
+
+  <!-- Preloaded Google Fonts (safe offline fallbacks apply automatically) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=DM+Sans:wght@400;500;600&family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=Mountains+of+Christmas:wght@400;700&family=Patrick+Hand&family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=Quicksand:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <style>
+    /* ==========================================================================
+       DESIGN TOKENS & THEME PALETTES
+       ========================================================================== */
+    :root {
+      /* Dynamic card dimensions (computed by CardViewportScaler) */
+      --card-w: 360px;
+      --card-h: 504px;
+      --card-radius: 4px;
+      --card-perspective: 1800px;
+
+      /* Animation timing */
+      --flip-duration: 750ms;
+      --rapid-duration: 140ms;
+      --flip-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+
+      /* Fonts (applied from CARD_CONFIG) */
+      --font-body: "Lora", Georgia, serif;
+      --font-to: "Caveat", cursive, sans-serif;
+      --font-ui: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+
+      /* Cover framing */
+      --cover-fit: cover;
+      --cover-bg: #fffdf9;
+
+      /* Light Mode (Default: crisp pure white canvas) */
+      --bg-canvas: #ffffff;
+      --bg-vignette: none;
+      --paper-bg: #fdfcf9;
+      --paper-ink: #1f242c;
+      --paper-ink-muted: #5c6573;
+      --paper-border: rgba(20, 24, 30, 0.14);
+      --paper-inner-edge: rgba(255, 255, 255, 0.65);
+      --divider-color: rgba(31, 36, 44, 0.14);
+
+      --shadow-closed:
+        0 1px 2px rgba(15, 23, 42, 0.05),
+        0 10px 24px -6px rgba(15, 23, 42, 0.09),
+        0 26px 52px -12px rgba(15, 23, 42, 0.11);
+      --shadow-open:
+        0 1px 3px rgba(15, 23, 42, 0.05),
+        0 14px 32px -8px rgba(15, 23, 42, 0.09),
+        0 32px 64px -14px rgba(15, 23, 42, 0.11);
+
+      --spine-left: linear-gradient(
+        to left,
+        rgba(15, 23, 42, 0.11) 0%,
+        rgba(15, 23, 42, 0.045) 14px,
+        rgba(15, 23, 42, 0.012) 34px,
+        rgba(15, 23, 42, 0) 62px
+      );
+      --spine-right: linear-gradient(
+        to right,
+        rgba(15, 23, 42, 0.11) 0%,
+        rgba(15, 23, 42, 0.045) 14px,
+        rgba(15, 23, 42, 0.012) 34px,
+        rgba(15, 23, 42, 0) 62px
+      );
+      --spine-line: rgba(15, 23, 42, 0.1);
+
+      /* Snow horizon on inside-left page */
+      --snow-back: #edf2f6;
+      --snow-front: #f6f8fa;
+      --snow-line: rgba(31, 36, 44, 0.08);
+      --snow-dot: #c9d5e0;
+
+      /* Top-right floating pill controls */
+      --ui-bg: rgba(255, 255, 255, 0.88);
+      --ui-border: rgba(20, 24, 30, 0.12);
+      --ui-ink: #1f242c;
+      --ui-ink-muted: #647082;
+      --ui-hover: rgba(20, 24, 30, 0.06);
+      --ui-focus: #235340;
+      --ui-shadow: 0 8px 26px rgba(15, 23, 42, 0.08);
+      --hint-color: #7c8494;
+    }
+
+    /* Night Mode (Cozy midnight navy + lamp-lit warm ivory paper) */
+    html[data-theme="dark"] {
+      --bg-canvas: #0b1220;
+      --bg-vignette: radial-gradient(
+        circle at 50% 42%,
+        rgba(255, 219, 160, 0.09) 0%,
+        rgba(19, 32, 56, 0.25) 42%,
+        rgba(6, 10, 18, 0.6) 100%
+      );
+      --paper-bg: #f7efe2;
+      --paper-ink: #241f1a;
+      --paper-ink-muted: #5c5348;
+      --paper-border: rgba(247, 232, 206, 0.28);
+      --paper-inner-edge: rgba(255, 245, 224, 0.45);
+      --divider-color: rgba(36, 31, 26, 0.16);
+
+      --shadow-closed:
+        0 0 0 1px rgba(255, 228, 179, 0.12),
+        0 14px 36px -8px rgba(0, 0, 0, 0.52),
+        0 34px 74px -12px rgba(0, 0, 0, 0.66),
+        0 0 56px -18px rgba(245, 198, 120, 0.22);
+      --shadow-open:
+        0 0 0 1px rgba(255, 228, 179, 0.12),
+        0 18px 42px -10px rgba(0, 0, 0, 0.54),
+        0 40px 84px -16px rgba(0, 0, 0, 0.68),
+        0 0 64px -20px rgba(245, 198, 120, 0.2);
+
+      --spine-left: linear-gradient(
+        to left,
+        rgba(28, 22, 16, 0.15) 0%,
+        rgba(28, 22, 16, 0.06) 14px,
+        rgba(28, 22, 16, 0.015) 36px,
+        rgba(28, 22, 16, 0) 64px
+      );
+      --spine-right: linear-gradient(
+        to right,
+        rgba(28, 22, 16, 0.15) 0%,
+        rgba(28, 22, 16, 0.06) 14px,
+        rgba(28, 22, 16, 0.015) 36px,
+        rgba(28, 22, 16, 0) 64px
+      );
+      --spine-line: rgba(28, 22, 16, 0.14);
+
+      --snow-back: #e9dfd0;
+      --snow-front: #efe7da;
+      --snow-line: rgba(36, 31, 26, 0.09);
+      --snow-dot: #d6c9b4;
+
+      --ui-bg: rgba(18, 26, 44, 0.84);
+      --ui-border: rgba(245, 222, 179, 0.16);
+      --ui-ink: #f4efe6;
+      --ui-ink-muted: #a6b2c6;
+      --ui-hover: rgba(255, 255, 255, 0.09);
+      --ui-focus: #e2b462;
+      --ui-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      --hint-color: rgba(244, 239, 230, 0.56);
+    }
+
+    /* ==========================================================================
+       RESET & FULL-VIEWPORT STAGE
+       ========================================================================== */
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100vh;
+      height: 100svh;
+      height: 100dvh;
+      overflow: hidden;
+      overflow: clip;
+      background-color: var(--bg-canvas);
+      color: var(--ui-ink);
+      font-family: var(--font-ui);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      transition: background-color 420ms ease, color 320ms ease;
+    }
+
+    /* Subtle night ambient glow overlay */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background: var(--bg-vignette);
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0;
+      transition: opacity 480ms ease;
+    }
+
+    html[data-theme="dark"] body::before {
+      opacity: 1;
+    }
+
+    /* Minimal starlight dust in Night Mode */
+    .night-stars {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0;
+      transition: opacity 550ms ease;
+      background-image:
+        radial-gradient(1.5px 1.5px at 14% 22%, rgba(255, 240, 200, 0.65), transparent),
+        radial-gradient(1.2px 1.2px at 28% 72%, rgba(220, 232, 255, 0.5), transparent),
+        radial-gradient(1.6px 1.6px at 66% 18%, rgba(255, 238, 198, 0.6), transparent),
+        radial-gradient(1px 1px at 84% 38%, rgba(220, 232, 255, 0.55), transparent),
+        radial-gradient(1.4px 1.4px at 78% 78%, rgba(255, 235, 190, 0.5), transparent),
+        radial-gradient(1.1px 1.1px at 44% 12%, rgba(235, 242, 255, 0.45), transparent),
+        radial-gradient(1.2px 1.2px at 8% 58%, rgba(255, 238, 200, 0.45), transparent),
+        radial-gradient(1.5px 1.5px at 92% 62%, rgba(230, 240, 255, 0.48), transparent);
+    }
+
+    html[data-theme="dark"] .night-stars {
+      opacity: 1;
+    }
+
+    /* ==========================================================================
+       TOP-RIGHT FLOATING CONTROLS (Receiver-facing only: Night Mode & Sound)
+       ========================================================================== */
+    .top-controls {
+      position: fixed;
+      top: max(14px, env(safe-area-inset-top));
+      right: max(14px, env(safe-area-inset-right));
+      z-index: 40;
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 4px;
+      border-radius: 999px;
+      background-color: var(--ui-bg);
+      border: 1px solid var(--ui-border);
+      box-shadow: var(--ui-shadow);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      transition: background-color 320ms ease, border-color 320ms ease;
+    }
+
+    .control-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 34px;
+      min-width: 34px;
+      padding: 0 11px;
+      border: none;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--ui-ink);
+      font-family: var(--font-ui);
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 180ms ease, color 180ms ease, transform 140ms ease;
+    }
+
+    .control-btn:hover {
+      background-color: var(--ui-hover);
+    }
+
+    .control-btn:active {
+      transform: scale(0.96);
+    }
+
+    .control-btn:focus-visible {
+      outline: 2px solid var(--ui-focus);
+      outline-offset: 2px;
+    }
+
+    .control-btn svg {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+
+    .control-divider {
+      width: 1px;
+      height: 18px;
+      background-color: var(--ui-border);
+    }
+
+    /* Icon toggling states */
+    html[data-theme="light"] .icon-sun { display: none; }
+    html[data-theme="dark"] .icon-moon { display: none; }
+
+    .sound-btn[data-muted="false"] .icon-sound-off { display: none; }
+    .sound-btn[data-muted="true"] .icon-sound-on { display: none; }
+    .sound-btn[data-muted="true"] { color: var(--ui-ink-muted); }
+
+    @media (max-width: 520px) {
+      .btn-text {
+        display: none;
+      }
+      .control-btn {
+        padding: 0 9px;
+      }
+    }
+
+    /* ==========================================================================
+       MAIN STAGE & 3D FOLDING CARD ENGINE (Safari-safe, Zero Z-Fighting)
+       ========================================================================== */
+    .stage {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding:
+        max(58px, calc(env(safe-area-inset-top) + 50px))
+        max(20px, env(safe-area-inset-right))
+        max(46px, calc(env(safe-area-inset-bottom) + 38px))
+        max(20px, env(safe-area-inset-left));
+    }
+
+    .card-wrapper {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100%;
+    }
+
+    .card-scene {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      -webkit-perspective: var(--card-perspective);
+      perspective: var(--card-perspective);
+    }
+
+    /* Single 5:7 card footprint; shifts right by 50% when open to keep spread centered */
+    .card {
+      position: relative;
+      width: var(--card-w);
+      height: var(--card-h);
+      cursor: pointer;
+      outline: none;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+      -webkit-transform-style: preserve-3d;
+      transform-style: preserve-3d;
+      transform: translateX(0);
+      transition: transform var(--flip-duration) var(--flip-ease);
+    }
+
+    .card[data-state="open"] {
+      transform: translateX(50%);
+    }
+
+    /* Spam-click protection speed tiers */
+    .card[data-speed="rapid"],
+    .card[data-speed="rapid"] .card-leaf,
+    .card[data-speed="rapid"] .face::before,
+    .card[data-speed="rapid"] .face-inside-right::after {
+      transition-duration: var(--rapid-duration) !important;
+      transition-timing-function: cubic-bezier(0.25, 0.8, 0.25, 1) !important;
+    }
+
+    .card[data-speed="instant"],
+    .card[data-speed="instant"] .card-leaf,
+    .card[data-speed="instant"] .face::before,
+    .card[data-speed="instant"] .face-inside-right::after {
+      transition: none !important;
+    }
+
+    .card[data-animating="true"],
+    .card[data-animating="true"] .card-leaf {
+      will-change: transform;
+    }
+
+    .card:focus-visible .face-front,
+    .card[data-state="open"]:focus-visible .face-inside-right {
+      outline: 2px solid var(--ui-focus);
+      outline-offset: 6px;
+    }
+
+    /* Stationary Right Half (Inside Right base page) */
+    .card-base {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      -webkit-transform-style: preserve-3d;
+      transform-style: preserve-3d;
+      transform: translateZ(-0.5px);
+    }
+
+    /* Pivoting Front Cover Leaf (Front Cover <-> Inside Left) */
+    .card-leaf {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+      -webkit-transform-origin: left center;
+      transform-origin: left center;
+      -webkit-transform-style: preserve-3d;
+      transform-style: preserve-3d;
+      transform: rotateY(0deg);
+      transition: transform var(--flip-duration) var(--flip-ease);
+    }
+
+    .card[data-state="open"] .card-leaf {
+      transform: rotateY(-180deg);
+    }
+
+    /* Shared Face Base */
+    .face {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      background-color: var(--paper-bg);
+      color: var(--paper-ink);
+      border: 1px solid var(--paper-border);
+      -webkit-backface-visibility: hidden;
+      backface-visibility: hidden;
+      overflow: hidden;
+      pointer-events: none;
+      transition:
+        background-color 420ms ease,
+        border-color 360ms ease,
+        color 320ms ease,
+        box-shadow 360ms ease;
+    }
+
+    /* Pointer events only on visible faces */
+    .card[data-state="closed"] .face-front {
+      pointer-events: auto;
+    }
+
+    .card[data-state="open"] .face-inside-left,
+    .card[data-state="open"] .face-inside-right {
+      pointer-events: auto;
+    }
+
+    /* Center Spine Crease Shadow Overlay */
+    .face::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      z-index: 5;
+      transition: opacity var(--flip-duration) var(--flip-ease);
+    }
+
+    /* Front Cover */
+    .face-front {
+      border-radius: var(--card-radius);
+      transform: translateZ(0.5px);
+      background-color: var(--cover-bg);
+      box-shadow: var(--shadow-closed), inset 0 0 0 1px var(--paper-inner-edge);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .cover-img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: var(--cover-fit);
+      object-position: center;
+      pointer-events: none;
+    }
+
+    /* Inside Left */
+    .face-inside-left {
+      transform: rotateY(180deg) translateZ(0.5px);
+      border-right-width: 0;
+      border-radius: var(--card-radius) 0 0 var(--card-radius);
+      box-shadow: var(--shadow-open);
+    }
+
+    .face-inside-left::before {
+      background: var(--spine-left);
+    }
+
+    /* Inside Right */
+    .face-inside-right {
+      border-left-width: 0;
+      border-radius: 0 var(--card-radius) var(--card-radius) 0;
+      box-shadow: var(--shadow-open);
+    }
+
+    .card[data-state="closed"] .face-inside-right {
+      border-left-width: 1px;
+      border-radius: var(--card-radius);
+      box-shadow: none;
+    }
+
+    .face-inside-right::before {
+      background: var(--spine-right);
+    }
+
+    .card[data-state="open"] .face-inside-left::before,
+    .card[data-state="open"] .face-inside-right::before {
+      opacity: 1;
+    }
+
+    /* Subtle Center Fold Hairline */
+    .face-inside-right::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: 1px;
+      background-color: var(--spine-line);
+      pointer-events: none;
+      opacity: 0;
+      z-index: 6;
+      transition: opacity var(--flip-duration) var(--flip-ease);
+    }
+
+    .card[data-state="open"] .face-inside-right::after {
+      opacity: 1;
+    }
+
+    /* ==========================================================================
+       INSIDE LEFT — INTERACTIVE DINOSAUR STAGE (Auto-Rescaled Baseline)
+       ========================================================================== */
+    .inside-left-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      overflow: hidden;
+    }
+
+    .snow-backdrop {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+      opacity: 0.72;
+    }
+
+    .snow-ground {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 22%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .snow-ground svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .dino-stage {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      align-content: flex-end;
+      justify-content: center;
+      gap: 2%;
+      padding: 10% 5% 11.5% 5%;
+    }
+
+    /* Normalized bounding slot ensures ANY custom image size stays evenly scaled */
+    .dino-btn {
+      position: relative;
+      flex: 1 1 0;
+      max-width: 34%;
+      min-width: 22%;
+      aspect-ratio: 1 / 1.08;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      border: none;
+      background: transparent;
+      padding: 0;
+      cursor: pointer;
+      outline: none;
+      transform-origin: bottom center;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      transition: filter 160ms ease;
+    }
+
+    .dino-btn:hover {
+      filter: drop-shadow(0 5px 8px rgba(15, 23, 42, 0.14));
+    }
+
+    .dino-btn:focus-visible {
+      outline: 2px dashed var(--ui-focus);
+      outline-offset: 4px;
+      border-radius: 10px;
+    }
+
+    .dino-scale-wrap {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      transform-origin: bottom center;
+      transform: translateY(var(--dino-offset-y, 0px)) scale(var(--dino-scale, 1));
+    }
+
+    .dino-img {
+      width: 100%;
+      height: 100%;
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      object-position: bottom center;
+      display: block;
+      pointer-events: none;
+    }
+
+    /* Playful jump animations */
+    .dino-btn.is-jumping {
+      animation: dino-jump 480ms cubic-bezier(0.28, 0.84, 0.42, 1) forwards;
+    }
+
+    .dino-btn.is-rare-jumping {
+      animation: dino-rare-jump 620ms cubic-bezier(0.22, 0.88, 0.36, 1) forwards;
+    }
+
+    @keyframes dino-jump {
+      0%   { transform: translateY(0) scale(1, 1); }
+      14%  { transform: translateY(2px) scale(1.06, 0.92); }
+      44%  { transform: translateY(-20%) scale(0.95, 1.06); }
+      72%  { transform: translateY(0) scale(1.04, 0.95); }
+      86%  { transform: translateY(-4%) scale(0.99, 1.01); }
+      100% { transform: translateY(0) scale(1, 1); }
+    }
+
+    @keyframes dino-rare-jump {
+      0%   { transform: translateY(0) rotate(0deg) scale(1, 1); }
+      14%  { transform: translateY(2px) rotate(-3deg) scale(1.07, 0.91); }
+      42%  { transform: translateY(-26%) rotate(5deg) scale(0.94, 1.07); }
+      62%  { transform: translateY(-10%) rotate(-4deg) scale(1.01, 1.01); }
+      78%  { transform: translateY(0) rotate(1deg) scale(1.05, 0.94); }
+      100% { transform: translateY(0) rotate(0deg) scale(1, 1); }
+    }
+
+    /* Golden sparkle burst triggered on 10% rare sound */
+    .sparkle-burst {
+      position: absolute;
+      top: 4%;
+      left: 50%;
+      width: 0;
+      height: 0;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .sparkle-star {
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      transform: translate(-50%, -50%) scale(0);
+      opacity: 0;
+      animation: sparkle-pop 700ms ease-out forwards;
+    }
+
+    .sparkle-star:nth-child(1) { --sx: -24px; --sy: -28px; --rot: -20deg; color: #e5a93c; }
+    .sparkle-star:nth-child(2) { --sx: 0px;   --sy: -38px; --rot: 15deg;  color: #d45144; }
+    .sparkle-star:nth-child(3) { --sx: 26px;  --sy: -26px; --rot: 35deg;  color: #f2c96b; }
+    .sparkle-star:nth-child(4) { --sx: 14px;  --sy: -12px; --rot: -12deg; color: #2d6e53; }
+    .sparkle-star:nth-child(5) { --sx: -14px; --sy: -14px; --rot: 25deg;  color: #f0bc4b; }
+
+    @keyframes sparkle-pop {
+      0%   { transform: translate(-50%, -50%) rotate(0deg) scale(0.2); opacity: 1; }
+      60%  { opacity: 1; }
+      100% { transform: translate(calc(-50% + var(--sx)), calc(-50% + var(--sy))) rotate(var(--rot)) scale(1.1); opacity: 0; }
+    }
+
+    /* ==========================================================================
+       INSIDE RIGHT — 2-LAYER DYNAMIC AUTO-FITTING MESSAGE AREA
+       ========================================================================== */
+    .inside-right-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      padding: 9.5% 8.5% 8.5% 8.5%;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .msg-body-layer {
+      flex: 1 1 auto;
+      min-height: 0;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .msg-body {
+      width: 100%;
+      font-family: var(--font-body);
+      color: var(--body-color, var(--paper-ink));
+      line-height: 1.5;
+      text-align: center;
+      white-space: pre-line;
+      overflow-wrap: break-word;
+      word-break: break-word;
+      font-size: 20px;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .msg-to-layer {
+      flex: 0 0 auto;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-top: 1px solid var(--divider-color);
+      overflow: hidden;
+    }
+
+    .msg-to {
+      width: 100%;
+      font-family: var(--font-to);
+      color: var(--to-color, var(--paper-ink));
+      line-height: 1.18;
+      text-align: center;
+      white-space: pre-line;
+      overflow-wrap: break-word;
+      word-break: break-word;
+      font-size: 32px;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    /* Subtle bottom micro-hint */
+    .stage-hint {
+      position: fixed;
+      left: 50%;
+      bottom: max(14px, env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      z-index: 20;
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      color: var(--hint-color);
+      white-space: nowrap;
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-select: none;
+      transition: opacity 260ms ease, color 320ms ease;
+    }
+
+    .stage-hint.is-hidden {
+      opacity: 0;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .card,
+      .card-leaf,
+      .face::before,
+      .face-inside-right::after {
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Minimal starlight dust visible only in Night Mode -->
+  <div class="night-stars" aria-hidden="true"></div>
+
+  <!-- ========================================================================
+       TOP-RIGHT FLOATING CONTROLS (Night Mode & Sound Mute only)
+       ======================================================================== -->
+  <header class="top-controls" aria-label="Ambient controls">
+    <button
+      type="button"
+      class="control-btn"
+      id="themeToggleBtn"
+      aria-label="Switch to night mode"
+      title="Toggle Night Mode"
+    >
+      <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+      </svg>
+      <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="5"></circle>
+        <line x1="12" y1="1" x2="12" y2="3"></line>
+        <line x1="12" y1="21" x2="12" y2="23"></line>
+        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+        <line x1="1" y1="12" x2="3" y2="12"></line>
+        <line x1="21" y1="12" x2="23" y2="12"></line>
+        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+      </svg>
+      <span class="btn-text" id="themeBtnLabel">Night</span>
+    </button>
+
+    <span class="control-divider" aria-hidden="true"></span>
+
+    <button
+      type="button"
+      class="control-btn sound-btn"
+      id="soundToggleBtn"
+      data-muted="false"
+      aria-pressed="false"
+      aria-label="Mute sound"
+      title="Mute / Unmute Sound"
+    >
+      <svg class="icon-sound-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+        <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+      </svg>
+      <svg class="icon-sound-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+        <line x1="23" y1="9" x2="17" y2="15"></line>
+        <line x1="17" y1="9" x2="23" y2="15"></line>
+      </svg>
+    </button>
+  </header>
+
+  <!-- ========================================================================
+       MAIN 3D FOLDING CARD STAGE
+       ======================================================================== -->
+  <main class="stage" id="stage">
+    <div class="card-wrapper">
+      <div class="card-scene">
+        <div
+          class="card"
+          id="card"
+          role="button"
+          tabindex="0"
+          aria-expanded="false"
+          aria-label="Christmas greeting card. Press Enter or click to open."
+          data-state="closed"
+          data-animating="false"
+          data-speed="normal"
+        >
+          <!-- STATIONARY RIGHT HALF (Inside Right: 2 Dynamic Auto-Fitting Layers) -->
+          <div class="card-base">
+            <section class="face face-inside-right" aria-label="Card message">
+              <div class="inside-right-inner" id="insideRightInner">
+                <div class="msg-body-layer" id="msgBodyLayer">
+                  <div class="msg-body" id="msgBody"></div>
+                </div>
+                <div class="msg-to-layer" id="msgToLayer">
+                  <div class="msg-to" id="msgTo"></div>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <!-- SWINGING FRONT LEAF (Front Cover <-> Inside Left Dinosaurs) -->
+          <div class="card-leaf" id="cardLeaf">
+            <section class="face face-front" aria-label="Front cover">
+              <img id="coverImg" class="cover-img" alt="Merry Christmas card cover" src="" />
+            </section>
+
+            <section class="face face-inside-left" aria-label="Interactive dinosaurs">
+              <div class="inside-left-inner">
+                <!-- Soft scattered snow dots -->
+                <svg class="snow-backdrop" viewBox="0 0 440 616" preserveAspectRatio="none" aria-hidden="true">
+                  <circle cx="58" cy="108" r="3" fill="var(--snow-dot)" />
+                  <circle cx="136" cy="76" r="2.2" fill="var(--snow-dot)" />
+                  <circle cx="242" cy="126" r="2.8" fill="var(--snow-dot)" />
+                  <circle cx="354" cy="94" r="3.2" fill="var(--snow-dot)" />
+                  <circle cx="390" cy="176" r="2" fill="var(--snow-dot)" />
+                  <circle cx="88" cy="212" r="2.4" fill="var(--snow-dot)" />
+                  <circle cx="196" cy="252" r="2" fill="var(--snow-dot)" />
+                  <circle cx="312" cy="238" r="2.6" fill="var(--snow-dot)" />
+                  <circle cx="46" cy="316" r="2.5" fill="var(--snow-dot)" />
+                  <circle cx="154" cy="340" r="1.9" fill="var(--snow-dot)" />
+                  <circle cx="272" cy="322" r="2.4" fill="var(--snow-dot)" />
+                  <circle cx="378" cy="352" r="2.8" fill="var(--snow-dot)" />
+                </svg>
+
+                <!-- Soft grounded snow horizon -->
+                <div class="snow-ground" aria-hidden="true">
+                  <svg viewBox="0 0 440 120" preserveAspectRatio="none">
+                    <path d="M0,48 Q95,22 215,44 T440,36 L440,120 L0,120 Z" fill="var(--snow-back)" />
+                    <path d="M0,68 Q130,44 260,64 T440,56 L440,120 L0,120 Z" fill="var(--snow-front)" stroke="var(--snow-line)" stroke-width="1" />
+                  </svg>
+                </div>
+
+                <!-- Dynamic Dinosaur Lineup rendered from CARD_CONFIG.dinosaurs -->
+                <div class="dino-stage" id="dinoStage"></div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <p class="stage-hint" id="stageHint" aria-live="polite"></p>
+
+  <script>
+    (() => {
+      "use strict";
+
+      /* ======================================================================
+         === EDIT EVERYTHING HERE ===
+         Swap your cover image, message, fonts, dinosaurs, and audio pools below.
+         No customization UI is shown to the recipient.
+         ====================================================================== */
+      const CARD_CONFIG = {
+        pageTitle: "Merry Christmas",
+
+        // Cover image: put './images/cover.png' or any image URL in `src`.
+        // Leaving '' displays the built-in placeholder Christmas tree SVG.
+        cover: {
+          src: "",
+          alt: "Merry Christmas card cover",
+          fit: "cover", // 'cover' or 'contain'
+          backgroundColor: "#fffdf9",
+        },
+
+        // Inside-right message & recipient. Use '\n' for intentional line breaks.
+        // Preloaded Google Fonts: 'Playfair Display', 'Cormorant Garamond', 'Lora',
+        // 'Caveat', 'Patrick Hand', 'Quicksand', 'DM Sans', 'Mountains of Christmas'.
+        // Typing any other Google Font name will auto-load it dynamically.
+        // Leaving bodyColor/toColor as '' uses automatic theme-aware ink colors.
+        message: {
+          body: "Wishing you cozy mornings, warm cocoa,\nquiet snow, and a joyful new year\nfilled with little adventures.",
+          to: "To: Someone Special",
+          bodyFont: "Lora",
+          toFont: "Caveat",
+          bodyColor: "",
+          toColor: "",
+        },
+
+        // Dinosaurs (gracefully supports 1 to 6+ items dynamically!).
+        // Put './images/my-dino.png' or URL in `src` ('' = built-in drawing).
+        // Use `scale` (e.g. 0.85 to 1.15) to fine-tune size in its normalized slot,
+        // and `offsetY` in pixels (e.g. -4 or 4) to nudge baseline alignment.
+        dinosaurs: [
+          { id: "trex", label: "Santa T-Rex", src: "", scale: 1.0, offsetY: 0 },
+          { id: "triceratops", label: "Scarf Triceratops", src: "", scale: 1.0, offsetY: 0 },
+          { id: "stegosaurus", label: "Lights Stegosaurus", src: "", scale: 1.0, offsetY: 0 },
+        ],
+
+        // Modular audio pools. Leaving a pool empty [] uses built-in
+        // synthesized festive Web Audio sounds automatically.
+        audio: {
+          volume: 0.75,     // 0.0 to 1.0
+          rareChance: 0.10, // 0.10 = 10% chance to trigger rarePool
+          commonPool: [
+            // Add paths/URLs here (90% chance, chosen randomly).
+            // Example: './audio/roar-1.mp3',
+          ],
+          rarePool: [
+            // Add paths/URLs here (10% chance, chosen randomly).
+            // Example: './audio/rare-jingle-roar.mp3',
+          ],
+        },
+
+        animation: {
+          openDurationMs: 750,
+          rapidDurationMs: 140,
+        },
+
+        theme: {
+          defaultMode: "light", // 'light' or 'dark'
+        },
+
+        // Set either string to '' to hide it.
+        hints: {
+          closed: "Click card to open",
+          open: "Tap a dinosaur · Click card to close",
+        },
+      };
+
+      /* ======================================================================
+         1. THEME CONTROLLER (Persists ONLY light/dark preference in localStorage)
+         ====================================================================== */
+      const ThemeController = {
+        storageKey: "christmas-card-theme-mode",
+
+        init() {
+          let initial = CARD_CONFIG.theme.defaultMode === "dark" ? "dark" : "light";
+          try {
+            const saved = localStorage.getItem(this.storageKey);
+            if (saved === "light" || saved === "dark") initial = saved;
+          } catch (_) {
+            // Ignore storage access errors in private browsing
+          }
+          this.apply(initial, false);
+
+          const btn = document.getElementById("themeToggleBtn");
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+            this.apply(next, true);
+          });
+        },
+
+        apply(mode, persist = true) {
+          document.documentElement.dataset.theme = mode;
+          const btn = document.getElementById("themeToggleBtn");
+          const label = document.getElementById("themeBtnLabel");
+          if (mode === "dark") {
+            btn.setAttribute("aria-label", "Switch to light mode");
+            if (label) label.textContent = "Light";
+          } else {
+            btn.setAttribute("aria-label", "Switch to night mode");
+            if (label) label.textContent = "Night";
+          }
+          if (persist) {
+            try {
+              localStorage.setItem(this.storageKey, mode);
+            } catch (_) {
+              // Ignore storage quota/privacy errors
+            }
+          }
+        },
+      };
+
+      /* ======================================================================
+         2. FONT LOADER (Uses preloaded fonts + auto-injects any custom Google Font)
+         ====================================================================== */
+      const FontLoader = {
+        preloaded: new Set([
+          "Playfair Display",
+          "Cormorant Garamond",
+          "Lora",
+          "Caveat",
+          "Patrick Hand",
+          "Quicksand",
+          "DM Sans",
+          "Mountains of Christmas",
+        ]),
+
+        applyFonts(onReady) {
+          const bodyFont = (CARD_CONFIG.message.bodyFont || "Lora").trim();
+          const toFont = (CARD_CONFIG.message.toFont || "Caveat").trim();
+
+          this.ensureGoogleFont(bodyFont);
+          this.ensureGoogleFont(toFont);
+
+          document.documentElement.style.setProperty("--font-body", `"${bodyFont}", Georgia, serif`);
+          document.documentElement.style.setProperty("--font-to", `"${toFont}", cursive, sans-serif`);
+
+          if (CARD_CONFIG.message.bodyColor) {
+            document.documentElement.style.setProperty("--body-color", CARD_CONFIG.message.bodyColor);
+          }
+          if (CARD_CONFIG.message.toColor) {
+            document.documentElement.style.setProperty("--to-color", CARD_CONFIG.message.toColor);
+          }
+
+          if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(() => onReady && onReady());
+          }
+        },
+
+        ensureGoogleFont(fontName) {
+          if (!fontName || this.preloaded.has(fontName)) return;
+          const id = `dynamic-gfont-${fontName.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+          if (document.getElementById(id)) return;
+
+          const link = document.createElement("link");
+          link.id = id;
+          link.rel = "stylesheet";
+          link.href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(
+            fontName
+          ).replace(/%20/g, "+")}:ital,wght@0,400;0,600;1,400&display=swap`;
+          document.head.appendChild(link);
+        },
+      };
+
+      /* ======================================================================
+         3. DINO AUDIO ENGINE (Modular Pool + 10% Rare Chance + Synth Fallback)
+         ====================================================================== */
+      const DinoAudioEngine = {
+        ctx: null,
+        isMuted: false,
+        commonAudioCache: [],
+        rareAudioCache: [],
+
+        init() {
+          this.preloadPools();
+          const muteBtn = document.getElementById("soundToggleBtn");
+          muteBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            this.isMuted = !this.isMuted;
+            muteBtn.dataset.muted = String(this.isMuted);
+            muteBtn.setAttribute("aria-pressed", String(this.isMuted));
+            muteBtn.setAttribute("aria-label", this.isMuted ? "Unmute sound" : "Mute sound");
+          });
+        },
+
+        preloadPools() {
+          const preloadList = (urls) =>
+            (Array.isArray(urls) ? urls : [])
+              .filter((u) => typeof u === "string" && u.trim() !== "")
+              .map((src) => {
+                const audio = new Audio();
+                audio.preload = "auto";
+                audio.src = src;
+                audio.addEventListener("error", () => {
+                  console.warn(`[Card Audio] Failed to preload: ${src}`);
+                });
+                return { src, audio };
+              });
+
+          this.commonAudioCache = preloadList(CARD_CONFIG.audio.commonPool);
+          this.rareAudioCache = preloadList(CARD_CONFIG.audio.rarePool);
+        },
+
+        unlockContext() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+          }
+          if (this.ctx && this.ctx.state === "suspended") {
+            this.ctx.resume().catch(() => {});
+          }
+          return this.ctx;
+        },
+
+        play(dinoIndex = 0) {
+          const isRare = Math.random() < (CARD_CONFIG.audio.rareChance ?? 0.1);
+          if (this.isMuted) {
+            return { isRare };
+          }
+
+          this.unlockContext();
+          const pool = isRare ? this.rareAudioCache : this.commonAudioCache;
+
+          if (pool.length > 0) {
+            const pick = pool[Math.floor(Math.random() * pool.length)];
+            try {
+              const clone = pick.audio.cloneNode();
+              clone.volume = Math.max(0, Math.min(1, CARD_CONFIG.audio.volume ?? 0.75));
+              clone.play().catch((err) => {
+                console.warn(`[Card Audio] Playback failed for ${pick.src}, using fallback.`, err);
+                this.playSynth(isRare, dinoIndex);
+              });
+              return { isRare };
+            } catch (err) {
+              console.warn(`[Card Audio] Error playing ${pick.src}, using fallback.`, err);
+            }
+          }
+
+          this.playSynth(isRare, dinoIndex);
+          return { isRare };
+        },
+
+        playSynth(isRare, dinoIndex = 0) {
+          const ctx = this.unlockContext();
+          if (!ctx) return;
+
+          const now = ctx.currentTime;
+          const vol = Math.max(0.01, (CARD_CONFIG.audio.volume ?? 0.75) * 0.22);
+
+          const tone = (fStart, fEnd, start, dur, wave = "sine", gainScale = 1) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = wave;
+            osc.frequency.setValueAtTime(fStart, start);
+            osc.frequency.exponentialRampToValueAtTime(Math.max(40, fEnd), start + dur);
+            gain.gain.setValueAtTime(0.0001, start);
+            gain.gain.linearRampToValueAtTime(vol * gainScale, start + 0.014);
+            gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(start);
+            osc.stop(start + dur + 0.02);
+          };
+
+          if (isRare) {
+            // Sparkling holiday chime arpeggio + happy chirp
+            tone(523.25, 523.25, now, 0.13, "triangle", 1.0);
+            tone(659.25, 659.25, now + 0.10, 0.13, "triangle", 1.0);
+            tone(783.99, 783.99, now + 0.20, 0.15, "triangle", 1.1);
+            tone(1046.5, 1046.5, now + 0.31, 0.36, "sine", 1.15);
+            return;
+          }
+
+          // Varied cute synth sounds per dino index
+          const variant = dinoIndex % 3;
+          if (variant === 0) {
+            // Santa T-Rex: friendly mini-chirp
+            tone(420, 820, now, 0.12, "sine", 1.0);
+            tone(610, 940, now + 0.08, 0.11, "triangle", 0.6);
+          } else if (variant === 1) {
+            // Scarf Triceratops: playful warm boop
+            tone(310, 560, now, 0.13, "triangle", 1.05);
+            tone(530, 410, now + 0.09, 0.10, "sine", 0.7);
+          } else {
+            // Lights Stegosaurus: cute low squeak
+            tone(220, 140, now, 0.18, "sawtooth", 0.32);
+            tone(280, 190, now + 0.02, 0.15, "triangle", 0.62);
+          }
+        },
+      };
+
+      /* ======================================================================
+         4. INSIDE-RIGHT DYNAMIC 2-LAYER AUTO-FITTER
+         ====================================================================== */
+      const InsideRightFitter = {
+        inner: document.getElementById("insideRightInner"),
+        bodyLayer: document.getElementById("msgBodyLayer"),
+        bodyEl: document.getElementById("msgBody"),
+        toLayer: document.getElementById("msgToLayer"),
+        toEl: document.getElementById("msgTo"),
+
+        fit() {
+          const text = this.bodyEl.textContent || "";
+          const charCount = text.trim().length;
+          const lineBreaks = (text.match(/\n/g) || []).length;
+          const weight = charCount + lineBreaks * 26;
+
+          // 0 = short airy message, 1 = long multi-paragraph note
+          const t = Math.min(1, Math.max(0, (weight - 28) / 210));
+
+          const cardH = this.inner.clientHeight;
+          if (cardH <= 0) return;
+
+          const padTop = parseFloat(getComputedStyle(this.inner).paddingTop) || 0;
+          const padBottom = parseFloat(getComputedStyle(this.inner).paddingBottom) || 0;
+          const usableH = Math.max(80, cardH - padTop - padBottom);
+
+          // Dynamically shift spacing and Layer 2 height share
+          const toHeightRatio = 0.38 - t * 0.23; // ~38% short -> ~15% long
+          const toHeight = Math.round(Math.max(usableH * 0.13, usableH * toHeightRatio));
+          const gapTop = Math.round(usableH * (0.065 - t * 0.038));
+          const padTopTo = Math.round(usableH * (0.045 - t * 0.022));
+
+          this.toLayer.style.height = `${toHeight}px`;
+          this.toLayer.style.marginTop = `${gapTop}px`;
+          this.toLayer.style.paddingTop = `${padTopTo}px`;
+
+          void this.inner.offsetHeight;
+
+          // Binary search fit Layer 1 (body)
+          const bodyMin = Math.max(9, Math.round(cardH * 0.018));
+          const bodyMax = Math.round(cardH * (t < 0.18 ? 0.072 : 0.056));
+          this.binaryFit(this.bodyEl, this.bodyLayer, bodyMin, bodyMax);
+
+          // Binary search fit Layer 2 (To: x)
+          const toMin = Math.max(10, Math.round(cardH * 0.022));
+          const toMax = Math.round(cardH * (0.102 - t * 0.036));
+          this.binaryFit(this.toEl, this.toLayer, toMin, toMax);
+        },
+
+        binaryFit(textEl, boxEl, minPx, maxPx) {
+          const maxW = boxEl.clientWidth - 2;
+          const maxH = boxEl.clientHeight - 2;
+          if (maxW <= 0 || maxH <= 0) return;
+
+          let lo = minPx;
+          let hi = maxPx;
+          let best = minPx;
+
+          for (let i = 0; i < 14; i++) {
+            const mid = (lo + hi) / 2;
+            textEl.style.fontSize = `${mid}px`;
+            if (textEl.scrollHeight <= maxH && textEl.scrollWidth <= maxW) {
+              best = mid;
+              lo = mid + 0.5;
+            } else {
+              hi = mid - 0.5;
+            }
+          }
+          textEl.style.fontSize = `${best.toFixed(1)}px`;
+        },
+      };
+
+      /* ======================================================================
+         5. ALL-DEVICE VIEWPORT SCALER (ResizeObserver + Safe 5:7 Proportions)
+         ====================================================================== */
+      const CardViewportScaler = {
+        stage: document.getElementById("stage"),
+
+        init() {
+          const update = () => this.update();
+          if (typeof ResizeObserver !== "undefined") {
+            const ro = new ResizeObserver(update);
+            ro.observe(this.stage);
+          }
+          window.addEventListener("resize", update, { passive: true });
+          window.addEventListener("orientationchange", () => setTimeout(update, 120), { passive: true });
+          this.update();
+        },
+
+        update() {
+          const rect = this.stage.getBoundingClientRect();
+          const style = getComputedStyle(this.stage);
+          const padX = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+          const padY = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
+
+          const availW = Math.max(180, rect.width - padX);
+          const availH = Math.max(180, rect.height - padY);
+
+          // Fit FULL OPEN 2-page spread (width = 2 * cardW, height = cardW * 7/5)
+          const aspect = 5 / 7;
+          const maxWByHeight = availH * aspect;
+          const maxWByOpenWidth = availW / 2;
+          const cardW = Math.round(Math.min(maxWByHeight, maxWByOpenWidth, 460));
+          const cardH = Math.round(cardW / aspect);
+
+          const root = document.documentElement.style;
+          root.setProperty("--card-w", `${cardW}px`);
+          root.setProperty("--card-h", `${cardH}px`);
+          root.setProperty("--card-perspective", `${Math.round(Math.max(1000, cardH * 3.1))}px`);
+
+          InsideRightFitter.fit();
+        },
+      };
+
+      /* ======================================================================
+         6. CARD FOLD CONTROLLER (3D Flip + Multi-Tier Spam-Click Protection)
+         ====================================================================== */
+      const CardFoldController = {
+        card: document.getElementById("card"),
+        leaf: document.getElementById("cardLeaf"),
+        hint: document.getElementById("stageHint"),
+        isOpen: false,
+        isAnimating: false,
+        clickTimes: [],
+        cleanupTimer: null,
+        reducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)"),
+
+        init() {
+          const root = document.documentElement.style;
+          root.setProperty("--flip-duration", `${CARD_CONFIG.animation.openDurationMs}ms`);
+          root.setProperty("--rapid-duration", `${CARD_CONFIG.animation.rapidDurationMs}ms`);
+
+          this.updateHint();
+
+          this.card.addEventListener("click", () => this.toggle());
+          this.card.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              this.toggle();
+            }
+          });
+          document.addEventListener("keydown", (e) => {
+            if (e.key === "Escape" && this.isOpen) {
+              this.setState(false);
+            }
+          });
+          this.leaf.addEventListener("transitionend", (e) => {
+            if (e.target === this.leaf && e.propertyName === "transform") {
+              this.finish();
+            }
+          });
+        },
+
+        resolveSpeed() {
+          if (this.reducedMotion.matches) return "instant";
+          const now = performance.now();
+          this.clickTimes.push(now);
+          this.clickTimes = this.clickTimes.filter((t) => now - t <= 650);
+
+          // Tier 3: 3+ spam clicks within ~650ms -> instant snap (0ms)
+          if (this.clickTimes.length >= 3) return "instant";
+          // Tier 2: clicking during active transition -> rapid 140ms
+          if (this.isAnimating) return "rapid";
+          // Tier 1: calm smooth 750ms flip
+          return "normal";
+        },
+
+        toggle() {
+          this.setState(!this.isOpen);
+        },
+
+        setState(nextOpen) {
+          const speed = this.resolveSpeed();
+          this.isOpen = nextOpen;
+          clearTimeout(this.cleanupTimer);
+
+          this.card.dataset.speed = speed;
+          this.card.dataset.animating = speed === "instant" ? "false" : "true";
+          this.card.dataset.state = nextOpen ? "open" : "closed";
+          this.card.setAttribute("aria-expanded", String(nextOpen));
+          this.card.setAttribute(
+            "aria-label",
+            nextOpen
+              ? "Christmas card is open. Press Enter or click to close."
+              : "Christmas greeting card. Press Enter or click to open."
+          );
+          this.updateHint();
+
+          if (speed === "instant") {
+            void this.card.offsetWidth;
+            this.finish();
+          } else {
+            this.isAnimating = true;
+            const dur =
+              speed === "rapid"
+                ? CARD_CONFIG.animation.rapidDurationMs
+                : CARD_CONFIG.animation.openDurationMs;
+            this.cleanupTimer = setTimeout(() => this.finish(), dur + 70);
+          }
+        },
+
+        finish() {
+          clearTimeout(this.cleanupTimer);
+          this.isAnimating = false;
+          this.card.dataset.animating = "false";
+          this.card.dataset.speed = "normal";
+        },
+
+        updateHint() {
+          const text = this.isOpen ? CARD_CONFIG.hints.open : CARD_CONFIG.hints.closed;
+          if (!text) {
+            this.hint.classList.add("is-hidden");
+            this.hint.textContent = "";
+          } else {
+            this.hint.textContent = text;
+            this.hint.classList.remove("is-hidden");
+          }
+        },
+      };
+
+      /* ======================================================================
+         7. DINO INTERACTION CONTROLLER (Dynamic Render, Rescale, Jump, Sparkles)
+         ====================================================================== */
+      const DinoInteractionController = {
+        stage: document.getElementById("dinoStage"),
+
+        init() {
+          this.stage.innerHTML = "";
+          const dinos = Array.isArray(CARD_CONFIG.dinosaurs) ? CARD_CONFIG.dinosaurs : [];
+
+          dinos.forEach((dino, idx) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "dino-btn";
+            btn.setAttribute("aria-label", dino.label || `Dinosaur ${idx + 1}`);
+
+            // Adjust max-width cleanly for 1 to 6+ dinos
+            if (dinos.length <= 2) {
+              btn.style.maxWidth = "44%";
+            } else if (dinos.length >= 4) {
+              btn.style.maxWidth = `${Math.floor(88 / Math.ceil(dinos.length / 2))}%`;
+            }
+
+            const wrap = document.createElement("div");
+            wrap.className = "dino-scale-wrap";
+            wrap.style.setProperty("--dino-scale", String(dino.scale ?? 1));
+            wrap.style.setProperty("--dino-offset-y", `${dino.offsetY ?? 0}px`);
+
+            const img = document.createElement("img");
+            img.className = "dino-img";
+            img.alt = dino.label || `Dinosaur ${idx + 1}`;
+            const fallbackSrc =
+              DEFAULT_ASSETS.dinosaurs[dino.id] ||
+              Object.values(DEFAULT_ASSETS.dinosaurs)[idx % 3];
+
+            img.src = dino.src && dino.src.trim() !== "" ? dino.src : fallbackSrc;
+            img.addEventListener("error", () => {
+              if (img.src !== fallbackSrc) {
+                console.warn(`[Card Dino] Could not load "${dino.src}", using built-in drawing.`);
+                img.src = fallbackSrc;
+              }
+            });
+
+            wrap.appendChild(img);
+            btn.appendChild(wrap);
+            this.stage.appendChild(btn);
+
+            btn.addEventListener("click", (e) => {
+              e.stopPropagation(); // Never flip/close the card when tapping a dino
+              const { isRare } = DinoAudioEngine.play(idx);
+              this.triggerJump(btn, isRare);
+            });
+          });
+        },
+
+        triggerJump(btn, isRare) {
+          btn.classList.remove("is-jumping", "is-rare-jumping");
+          void btn.offsetWidth; // Force reflow so rapid taps always re-jump cleanly
+          btn.classList.add(isRare ? "is-rare-jumping" : "is-jumping");
+
+          if (isRare) {
+            this.spawnSparkles(btn);
+          }
+        },
+
+        spawnSparkles(btn) {
+          const burst = document.createElement("div");
+          burst.className = "sparkle-burst";
+          burst.setAttribute("aria-hidden", "true");
+          for (let i = 0; i < 5; i++) {
+            const star = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+            star.setAttribute("viewBox", "0 0 24 24");
+            star.setAttribute("class", "sparkle-star");
+            star.innerHTML =
+              '<path fill="currentColor" d="M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4z"/>';
+            burst.appendChild(star);
+          }
+          btn.appendChild(burst);
+          setTimeout(() => burst.remove(), 760);
+        },
+      };
+
+      /* ======================================================================
+         8. BOOTSTRAP
+         ====================================================================== */
+      function bootstrap() {
+        document.title = CARD_CONFIG.pageTitle || "Merry Christmas";
+
+        // Cover setup with automatic fallback on broken custom URL
+        const coverImg = document.getElementById("coverImg");
+        document.documentElement.style.setProperty("--cover-fit", CARD_CONFIG.cover.fit || "cover");
+        document.documentElement.style.setProperty(
+          "--cover-bg",
+          CARD_CONFIG.cover.backgroundColor || "#fffdf9"
+        );
+        coverImg.alt = CARD_CONFIG.cover.alt || "Merry Christmas card cover";
+        coverImg.src =
+          CARD_CONFIG.cover.src && CARD_CONFIG.cover.src.trim() !== ""
+            ? CARD_CONFIG.cover.src
+            : DEFAULT_ASSETS.cover;
+        coverImg.addEventListener("error", () => {
+          if (coverImg.src !== DEFAULT_ASSETS.cover) {
+            console.warn(
+              `[Card Cover] Could not load "${CARD_CONFIG.cover.src}", using built-in placeholder.`
+            );
+            coverImg.src = DEFAULT_ASSETS.cover;
+          }
+        });
+
+        // Message text
+        document.getElementById("msgBody").textContent = CARD_CONFIG.message.body || "";
+        document.getElementById("msgTo").textContent = CARD_CONFIG.message.to || "";
+
+        // Start modules
+        ThemeController.init();
+        FontLoader.applyFonts(() => InsideRightFitter.fit());
+        DinoAudioEngine.init();
+        DinoInteractionController.init();
+        CardFoldController.init();
+        CardViewportScaler.init();
+      }
+
+      /* ======================================================================
+         9. DEFAULT_ASSETS (Built-in inline placeholder SVG illustrations)
+         Safely parked down here so CARD_CONFIG stays clean and scannable.
+         ====================================================================== */
+      const toSvgUri = (svg) =>
+        `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg.trim())}`;
+
+      const DEFAULT_ASSETS = {
+        cover: toSvgUri(`
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 616" width="440" height="616">
+            <rect width="440" height="616" fill="#f9f4eb"/>
+            <rect x="20" y="20" width="400" height="576" rx="4" fill="none" stroke="#cdbda2" stroke-width="1.4"/>
+            <circle cx="84" cy="96" r="4" fill="#e4dac8"/>
+            <circle cx="352" cy="118" r="5" fill="#e4dac8"/>
+            <circle cx="118" cy="184" r="3" fill="#e4dac8"/>
+            <circle cx="332" cy="214" r="3.5" fill="#e4dac8"/>
+            <circle cx="72" cy="296" r="3.5" fill="#e4dac8"/>
+            <circle cx="372" cy="322" r="4" fill="#e4dac8"/>
+            <circle cx="102" cy="402" r="3" fill="#e4dac8"/>
+            <circle cx="350" cy="426" r="3" fill="#e4dac8"/>
+            <polygon points="220,104 228,124 249,125 233,138 238,159 220,147 202,159 207,138 191,125 212,124" fill="#d9a441"/>
+            <polygon points="220,158 148,274 292,274" fill="#2c5e47"/>
+            <polygon points="220,218 122,356 318,356" fill="#234d3a"/>
+            <polygon points="220,292 98,448 342,448" fill="#1c3f30"/>
+            <rect x="200" y="448" width="40" height="46" rx="4" fill="#6b4a32"/>
+            <circle cx="192" cy="252" r="7" fill="#c44536"/>
+            <circle cx="246" cy="236" r="6" fill="#d9a441"/>
+            <circle cx="168" cy="328" r="8" fill="#d9a441"/>
+            <circle cx="240" cy="316" r="7.5" fill="#c44536"/>
+            <circle cx="276" cy="340" r="6.5" fill="#f3e6c8"/>
+            <circle cx="146" cy="412" r="8.5" fill="#c44536"/>
+            <circle cx="212" cy="396" r="7.5" fill="#f3e6c8"/>
+            <circle cx="278" cy="410" r="8.5" fill="#d9a441"/>
+            <circle cx="220" cy="436" r="6.5" fill="#c44536"/>
+            <text x="220" y="544" text-anchor="middle" font-family="Georgia, serif" font-size="29" fill="#234d3a" letter-spacing="1.2">Merry Christmas</text>
+          </svg>
+        `),
+        dinosaurs: {
+          trex: toSvgUri(`
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 210" width="180" height="210">
+              <path d="M58,154 Q26,150 18,128 Q42,134 62,132 Z" fill="#5d9468"/>
+              <ellipse cx="86" cy="144" rx="40" ry="44" fill="#6aa876"/>
+              <ellipse cx="96" cy="150" rx="22" ry="30" fill="#a9d1a3"/>
+              <rect x="64" y="176" width="18" height="28" rx="7" fill="#5d9468"/>
+              <rect x="96" y="176" width="18" height="28" rx="7" fill="#5d9468"/>
+              <path d="M116,136 Q130,136 132,146" fill="none" stroke="#4f8259" stroke-width="7" stroke-linecap="round"/>
+              <rect x="74" y="64" width="76" height="54" rx="22" fill="#6aa876"/>
+              <circle cx="116" cy="84" r="5" fill="#1e2421"/>
+              <circle cx="118" cy="82" r="1.8" fill="#ffffff"/>
+              <path d="M116,102 Q132,108 144,101" fill="none" stroke="#1e2421" stroke-width="2.5" stroke-linecap="round"/>
+              <circle cx="104" cy="95" r="5" fill="#e89a8d" opacity="0.65"/>
+              <path d="M84,68 Q94,20 142,36 Q116,46 122,68 Z" fill="#c84336"/>
+              <rect x="78" y="60" width="52" height="13" rx="6.5" fill="#fbf9f4" stroke="#e5dfd3" stroke-width="1"/>
+              <circle cx="144" cy="36" r="8" fill="#fbf9f4" stroke="#e5dfd3" stroke-width="1"/>
+            </svg>
+          `),
+          triceratops: toSvgUri(`
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" width="180" height="180">
+              <path d="M128,128 Q154,132 164,118 Q150,114 128,112 Z" fill="#6f9ea8"/>
+              <ellipse cx="98" cy="126" rx="44" ry="34" fill="#7eb1bc"/>
+              <rect x="64" y="146" width="16" height="28" rx="6" fill="#6f9ea8"/>
+              <rect x="86" y="148" width="16" height="26" rx="6" fill="#7eb1bc"/>
+              <rect x="112" y="146" width="16" height="28" rx="6" fill="#6f9ea8"/>
+              <ellipse cx="64" cy="96" rx="34" ry="36" fill="#5b8b96"/>
+              <circle cx="48" cy="76" r="5" fill="#9bc7d0"/>
+              <circle cx="64" cy="68" r="5" fill="#9bc7d0"/>
+              <circle cx="80" cy="76" r="5" fill="#9bc7d0"/>
+              <ellipse cx="52" cy="108" rx="28" ry="22" fill="#7eb1bc"/>
+              <path d="M36,92 Q18,74 26,64 Q36,78 44,86 Z" fill="#f3ebd8"/>
+              <path d="M52,86 Q44,62 56,58 Q60,72 60,84 Z" fill="#f3ebd8"/>
+              <path d="M26,104 L16,96 L28,96 Z" fill="#f3ebd8"/>
+              <circle cx="44" cy="102" r="4.2" fill="#1e2421"/>
+              <circle cx="45.5" cy="100.5" r="1.5" fill="#ffffff"/>
+              <circle cx="34" cy="112" r="4" fill="#e89a8d" opacity="0.6"/>
+              <path d="M60,118 Q84,132 104,116" fill="none" stroke="#c84336" stroke-width="14" stroke-linecap="round"/>
+              <path d="M72,122 L76,130 M86,122 L90,130" stroke="#f7f2e8" stroke-width="3" stroke-linecap="round"/>
+              <path d="M90,126 L104,154 L92,158 L78,130 Z" fill="#c84336"/>
+            </svg>
+          `),
+          stegosaurus: toSvgUri(`
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 175" width="180" height="175">
+              <polygon points="56,92 66,64 80,88" fill="#d9a441"/>
+              <polygon points="78,86 92,54 106,84" fill="#c84336"/>
+              <polygon points="104,88 118,62 128,92" fill="#d9a441"/>
+              <path d="M126,120 Q156,124 166,106 Q150,104 128,104 Z" fill="#5e9678"/>
+              <ellipse cx="92" cy="122" rx="46" ry="30" fill="#6fb08e"/>
+              <rect x="58" y="140" width="16" height="28" rx="6" fill="#5e9678"/>
+              <rect x="84" y="142" width="16" height="26" rx="6" fill="#6fb08e"/>
+              <rect x="112" y="140" width="16" height="28" rx="6" fill="#5e9678"/>
+              <ellipse cx="38" cy="120" rx="22" ry="17" fill="#6fb08e"/>
+              <circle cx="32" cy="116" r="4" fill="#1e2421"/>
+              <circle cx="33.2" cy="114.8" r="1.4" fill="#ffffff"/>
+              <circle cx="26" cy="124" r="3.6" fill="#e89a8d" opacity="0.6"/>
+              <path d="M56,118 Q92,140 128,116" fill="none" stroke="#2c3e35" stroke-width="2"/>
+              <circle cx="68" cy="125" r="4.5" fill="#f5c542"/>
+              <circle cx="90" cy="130" r="4.5" fill="#e04f43"/>
+              <circle cx="112" cy="125" r="4.5" fill="#5fa8d3"/>
+            </svg>
+          `),
+        },
+      };
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", bootstrap);
+      } else {
+        bootstrap();
+      }
+    })();
+  </script>
+</body>
+</html>
