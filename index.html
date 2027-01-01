@@ -2009,6 +2009,19 @@
             this.pointerTarget = e.target;
             this.velX = 0;
             this.velY = 0;
+            // Use screen rects for taps on the open card: 3D faces do not hit-test well.
+            this.downOnMessage = false;
+            this.downOnCardFace = false;
+            if (this.isOpen) {
+              const tapIn = (sel) => {
+                const el = document.querySelector(sel);
+                if (!el) return false;
+                const r = el.getBoundingClientRect();
+                return r.width > 0 && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+              };
+              this.downOnMessage = tapIn(".back-inside");
+              this.downOnCardFace = this.downOnMessage || tapIn(".cover-inside");
+            }
           });
 
           window.addEventListener("pointermove", (e) => {
@@ -2061,7 +2074,6 @@
             const wasTap = this.totalMove < 6;
             const clickedDino = this.pointerTarget && this.pointerTarget.closest(".dino-popup-btn");
             const clickedCard = this.pointerTarget && this.pointerTarget.closest("#cardAssembly");
-            const clickedMessage = this.pointerTarget && this.pointerTarget.closest(".back-inside");
 
             this.isPointerDown = false;
             this.stage.classList.remove("is-dragging");
@@ -2072,11 +2084,15 @@
             }
 
             if (wasTap) {
-              if (!clickedDino && clickedCard) {
-                if (this.isOpen && clickedMessage) {
-                  // Tap the message page again to reopen the full-message sheet.
-                  MessageSheet.show();
-                } else {
+              if (!clickedDino) {
+                if (this.isOpen) {
+                  if (this.downOnMessage) {
+                    // Tap the message page again to reopen the full-message sheet.
+                    MessageSheet.show();
+                  } else if (this.downOnCardFace || clickedCard) {
+                    this.toggleOpen();
+                  }
+                } else if (clickedCard) {
                   this.toggleOpen();
                 }
               }
@@ -2193,7 +2209,7 @@
             this.hintText.textContent = "Drag to spin 360° · Tap dinos · Tap card to close";
             this.freeSpinBtn.classList.add("is-shown");
           } else {
-            this.hintText.textContent = "Tap message to read · Drag to peek 3D · Tap card to close";
+            this.hintText.textContent = "Tap message to read · Tap card to close";
             this.freeSpinBtn.classList.add("is-shown");
           }
         },
