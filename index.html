@@ -1561,8 +1561,17 @@
               hi = mid - 0.5;
             }
           }
-          el.style.fontSize = `${best.toFixed(1)}px`;
-          return best;
+          // Round DOWN so the final size cannot re-wrap and overflow.
+          let finalPx = Math.floor(best * 10) / 10;
+          el.style.fontSize = `${finalPx}px`;
+          while (
+            finalPx > minPx &&
+            (el.offsetHeight > maxH || el.scrollWidth > Math.ceil(el.clientWidth) + 1)
+          ) {
+            finalPx = Math.round((finalPx - 0.1) * 10) / 10;
+            el.style.fontSize = `${finalPx}px`;
+          }
+          return finalPx;
         },
       };
 
