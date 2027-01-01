@@ -1116,8 +1116,8 @@
         },
 
         message:
-          "Not for ur bum ahh.",
-        toLine: "To: Paarth",
+          "Hello my cute little mango (🥭), we've only met this past year and so far I'm loving being with you, it feels like we've known each other for far longer haha. I know we both have difficulties in life but I'd rather go through them with you. I can't give you the world yet as your New Year's gift, but I did get you something I hope you liked. My love for you has just grown ever since and has made me change myself in ways I'd otherwise just think about or never have done. I want to spend the rest of my years with you, us together. Happy New Year!",
+        toLine: "To: Lara ❤️",
 
         // Staggered Z-depths for true 3D pop-up feel (back-to-front)
         dinosaurs: [
@@ -1156,12 +1156,12 @@
         // Modular audio pools (empty arrays use soft built-in Web Audio synths)
         audio: {
           volume: 0.78,
-          rareChance: 0.10, // 10% chance for rarePool
+          rareChance: 0.10, // 10% chance for the rare click sound
           normalPool: [
             // './assets/sounds/pop-1.mp3',
           ],
           rarePool: [
-            // './assets/sounds/rare-jingle.mp3',
+            "./assets/sounds/rare-newyear.mp3",
           ],
         },
 
@@ -1441,6 +1441,7 @@
         running: false,
         lastFrame: 0,
         lastTrigger: -Infinity,
+        lastPop: -Infinity,
         cooldownMs: 900,
         maxParticles: 900,
         reducedMotion: false,
@@ -1490,6 +1491,27 @@
           return launches > 0;
         },
 
+        // Small burst at a screen point (rare dino click). Short cooldown so
+        // fast taps cannot stack effects.
+        pop(x, y) {
+          if (this.reducedMotion || !this.ctx) return false;
+          const now = performance.now();
+          if (now - this.lastPop < 300) return false;
+          if (this.particles.length > this.maxParticles - 120) return false;
+          this.lastPop = now;
+          this.bursts.push({
+            at: now,
+            x,
+            y,
+            color: "#f2c14e",
+            accent: "#e2574c",
+            count: 26,
+            power: 0.62,
+          });
+          this.start();
+          return true;
+        },
+
         cancel() {
           this.bursts.length = 0;
         },
@@ -1502,10 +1524,11 @@
         },
 
         spawnBurst(b) {
-          const count = 46;
+          const count = b.count ?? 46;
+          const power = b.power ?? 1;
           for (let i = 0; i < count; i++) {
             const angle = (Math.PI * 2 * i) / count + Math.random() * 0.14;
-            const speed = 80 + Math.random() * 180;
+            const speed = (80 + Math.random() * 180) * power;
             this.particles.push({
               x: b.x,
               y: b.y,
@@ -1513,12 +1536,12 @@
               vy: Math.sin(angle) * speed,
               life: 1,
               decay: 0.55 + Math.random() * 0.45,
-              size: 1.5 + Math.random() * 1.9,
+              size: (1.5 + Math.random() * 1.9) * Math.max(0.75, power),
               color: Math.random() < 0.75 ? b.color : b.accent,
             });
           }
           this.particles.push({
-            x: b.x, y: b.y, vx: 0, vy: 0, life: 1, decay: 2.8, size: 11, color: "#fff6dc", flash: true,
+            x: b.x, y: b.y, vx: 0, vy: 0, life: 1, decay: 2.8, size: 11 * power, color: "#fff6dc", flash: true,
           });
         },
 
@@ -1707,7 +1730,11 @@
               const { isRare } = DinoAudioEngine.play(idx);
               item.jumpVel = isRare ? 5.6 : 4.2;
               item.tiltDir *= -1;
-              if (isRare) this.spawnSparkles(btn);
+              if (isRare) {
+                this.spawnSparkles(btn);
+                const r = wrap.getBoundingClientRect();
+                FireworksEngine.pop(r.left + r.width / 2, r.top + r.height * 0.35);
+              }
             });
 
             this.dinoItems.push(item);
