@@ -713,7 +713,7 @@
       display: block;
     }
 
-    /* Tiny paper-cut background stars & firework bursts rising off the page */
+    /* Tiny paper-cut background confetti & firework bursts rising off the page */
     .popup-decor {
       position: absolute;
       pointer-events: none;
@@ -1321,6 +1321,58 @@
             note(580, 880, now + 0.07, 0.1, "triangle", 0.55);
           }
         },
+
+        // Soft firework: low boom, airy burst, then a few crackles.
+        firework() {
+          if (this.isMuted) return;
+          const ctx = this.unlock();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const v = Math.max(0.05, CARD_CONFIG.audio.volume ?? 0.78);
+
+          const boom = ctx.createOscillator();
+          const boomGain = ctx.createGain();
+          boom.type = "sine";
+          boom.frequency.setValueAtTime(140, now);
+          boom.frequency.exponentialRampToValueAtTime(42, now + 0.32);
+          boomGain.gain.setValueAtTime(0.0001, now);
+          boomGain.gain.linearRampToValueAtTime(v * 0.42, now + 0.02);
+          boomGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.5);
+          boom.connect(boomGain);
+          boomGain.connect(ctx.destination);
+          boom.start(now);
+          boom.stop(now + 0.55);
+
+          const len = Math.max(1, Math.floor(ctx.sampleRate * 1.4));
+          const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+          const data = buf.getChannelData(0);
+          for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+
+          const puff = (t, dur, freq, q, peak) => {
+            const src = ctx.createBufferSource();
+            src.buffer = buf;
+            const filt = ctx.createBiquadFilter();
+            filt.type = "bandpass";
+            filt.frequency.setValueAtTime(freq, t);
+            filt.Q.value = q;
+            const g = ctx.createGain();
+            g.gain.setValueAtTime(0.0001, t);
+            g.gain.linearRampToValueAtTime(peak, t + 0.012);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+            src.connect(filt);
+            filt.connect(g);
+            g.connect(ctx.destination);
+            src.start(t);
+            src.stop(t + dur + 0.05);
+          };
+
+          puff(now + 0.02, 0.42, 1900, 0.7, v * 0.16);
+          puff(now + 0.05, 0.34, 650, 0.9, v * 0.14);
+          for (let i = 0; i < 9; i++) {
+            const t = now + 0.2 + Math.random() * 0.85;
+            puff(t, 0.04 + Math.random() * 0.06, 2400 + Math.random() * 3400, 1.5, v * (0.04 + Math.random() * 0.05));
+          }
+        },
       };
 
       /* ======================================================================
@@ -1430,7 +1482,10 @@
               accent: colors[Math.floor(Math.random() * colors.length)],
             });
           }
-          if (launches > 0) this.start();
+          if (launches > 0) {
+            DinoAudioEngine.firework();
+            this.start();
+          }
           return launches > 0;
         },
 
@@ -1597,7 +1652,7 @@
         },
 
         renderPopups() {
-          // Tiny inline paper-cut stars & firework bursts
+          // Tiny inline paper-cut confetti & firework bursts
           this.decorEls.starA.innerHTML = DEFAULT_ASSETS.star("#ebc146");
           this.decorEls.starB.innerHTML = DEFAULT_ASSETS.star("#c8624b");
           this.decorEls.pineA.innerHTML = DEFAULT_ASSETS.pine("#ebc146");
@@ -2017,7 +2072,7 @@
 
       const DEFAULT_ASSETS = {
         star: (color) =>
-          `<svg viewBox="0 0 40 40" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg"><polygon points="20,3 24.5,14 36.5,15 27.5,22.5 30,34.5 20,28 10,34.5 12.5,22.5 3.5,15 15.5,14" fill="${color}" stroke="#fdfaf2" stroke-width="2.4" stroke-linejoin="round"/></svg>`,
+          `<svg viewBox="0 0 60 60" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg"><g stroke="#fdfaf2" stroke-width="3" stroke-linejoin="round"><rect x="10" y="12" width="12" height="12" rx="3" fill="${color}" transform="rotate(-18 16 18)"/><circle cx="40" cy="16" r="7" fill="${color}"/><rect x="30" y="34" width="12" height="12" rx="3" fill="${color}" transform="rotate(24 36 40)"/><circle cx="14" cy="42" r="6" fill="${color}"/></g></svg>`,
         pine: (color) =>
           `<svg viewBox="0 0 100 100" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg"><g stroke="${color}" stroke-width="8" stroke-linecap="round" fill="none"><path d="M50,50 L50,12"/><path d="M50,50 L77,23"/><path d="M50,50 L88,50"/><path d="M50,50 L77,77"/><path d="M50,50 L50,88"/><path d="M50,50 L23,77"/><path d="M50,50 L12,50"/><path d="M50,50 L23,23"/></g><circle cx="50" cy="50" r="8" fill="${color}"/></svg>`,
 
@@ -2058,20 +2113,23 @@
         dinosaurs: {
           trex: toUri(`
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 210" width="180" height="210">
+              <defs><clipPath id="trexHat"><path d="M56,48 L88,6 L102,48 Z"/></clipPath></defs>
               <path d="M62,48 Q30,52 30,78 Q30,96 52,102 L44,162 Q40,192 58,194 Q72,194 75,176 Q100,178 118,176 Q122,196 136,194 Q148,192 148,170 L166,168 Q174,166 170,158 Q154,154 142,134 Q134,68 96,48 Z" fill="#9bd17b" stroke="#fdfaf2" stroke-width="8" stroke-linejoin="round"/>
               <path d="M62,48 Q30,52 30,78 Q30,96 52,102 L44,162 Q40,192 58,194 Q72,194 75,176 Q100,178 118,176 Q122,196 136,194 Q148,192 148,170 L166,168 Q174,166 170,158 Q154,154 142,134 Q134,68 96,48 Z" fill="#9bd17b" stroke="#4c6b3d" stroke-width="3.5" stroke-linejoin="round"/>
-              <polygon points="82,12 89,28 106,30 92,40 97,56 82,46 67,56 72,40 58,30 75,28" fill="#ebc146" stroke="#6e5a20" stroke-width="2.4" stroke-linejoin="round"/>
+              <path d="M56,48 L88,6 L102,48 Z" fill="#f2c14e" stroke="#6e5a20" stroke-width="2.6" stroke-linejoin="round"/>
+              <g clip-path="url(#trexHat)" stroke="#fdf6e3" stroke-width="6" fill="none"><path d="M50,37 L108,37"/><path d="M62,22 L102,22"/></g>
+              <circle cx="88" cy="7" r="7" fill="#f2c14e" stroke="#6e5a20" stroke-width="2.4"/>
               <ellipse cx="56" cy="72" rx="4" ry="5.5" fill="#433429"/>
               <ellipse cx="80" cy="71" rx="4" ry="5.5" fill="#433429"/>
               <path d="M62,82 Q69,90 76,81" fill="none" stroke="#433429" stroke-width="2.4" stroke-linecap="round"/>
-              <path d="M44,142 Q96,136 144,116" fill="none" stroke="#433429" stroke-width="2.2"/>
-              <circle cx="68" cy="140" r="6" fill="#c8624b" stroke="#433429" stroke-width="1.4"/>
-              <circle cx="96" cy="135" r="6" fill="#ebc146" stroke="#433429" stroke-width="1.4"/>
-              <circle cx="122" cy="126" r="6" fill="#6294b3" stroke="#433429" stroke-width="1.4"/>
+              <rect x="148" y="88" width="9" height="9" rx="2.5" fill="#f2c14e" stroke="#6e5a20" stroke-width="1.4" transform="rotate(20 152 92)"/>
+              <circle cx="160" cy="72" r="4.5" fill="#e2574c" stroke="#6c3124" stroke-width="1.4"/>
+              <rect x="128" y="62" width="8" height="8" rx="2.5" fill="#6294b3" stroke="#365468" stroke-width="1.4" transform="rotate(-22 132 66)"/>
             </svg>
           `),
           triceratops: toUri(`
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" width="180" height="180">
+              <defs><clipPath id="triHat"><path d="M46,60 L68,18 L88,62 Z"/></clipPath></defs>
               <g stroke="#fdfaf2" stroke-width="8" stroke-linejoin="round">
                 <ellipse cx="96" cy="120" rx="44" ry="34" fill="#6294b3"/>
                 <ellipse cx="60" cy="90" rx="32" ry="34" fill="#4d7994"/>
@@ -2088,12 +2146,16 @@
               <path d="M34,88 Q18,70 26,62 Q36,74 42,82 Z" fill="#f5efe2" stroke="#433429" stroke-width="2"/>
               <path d="M50,82 Q42,58 54,54 Q58,68 58,80 Z" fill="#f5efe2" stroke="#433429" stroke-width="2"/>
               <circle cx="40" cy="96" r="4" fill="#433429"/>
-              <path d="M56,114 Q80,128 102,112" fill="none" stroke="#c8624b" stroke-width="13" stroke-linecap="round"/>
-              <path d="M88,122 L102,150 L90,154 L76,126 Z" fill="#c8624b" stroke="#6c3124" stroke-width="2"/>
+              <path d="M46,60 L68,18 L88,62 Z" fill="#f2c14e" stroke="#6e5a20" stroke-width="2.6" stroke-linejoin="round"/>
+              <g clip-path="url(#triHat)" stroke="#fdf6e3" stroke-width="6" fill="none"><path d="M40,49 L94,49"/><path d="M54,33 L84,33"/></g>
+              <circle cx="68" cy="17" r="7" fill="#f2c14e" stroke="#6e5a20" stroke-width="2.4"/>
+              <circle cx="140" cy="72" r="4.5" fill="#f2c14e" stroke="#6e5a20" stroke-width="1.4"/>
+              <rect x="150" y="88" width="8" height="8" rx="2.5" fill="#e2574c" stroke="#6c3124" stroke-width="1.4" transform="rotate(24 154 92)"/>
             </svg>
           `),
           stegosaurus: toUri(`
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 175" width="180" height="175">
+              <defs><clipPath id="stegoHat"><path d="M22,106 L40,64 L58,106 Z"/></clipPath></defs>
               <g stroke="#fdfaf2" stroke-width="8" stroke-linejoin="round">
                 <ellipse cx="90" cy="120" rx="46" ry="30" fill="#77b06d"/>
                 <polygon points="54,94 64,62 78,90" fill="#ebc146"/>
@@ -2110,10 +2172,11 @@
               <rect x="108" y="140" width="16" height="26" rx="6" fill="#568346" stroke="#3e6132" stroke-width="2.5"/>
               <ellipse cx="38" cy="118" rx="22" ry="17" fill="#77b06d" stroke="#3e6132" stroke-width="2.8"/>
               <circle cx="32" cy="114" r="4" fill="#433429"/>
-              <path d="M56,116 Q92,138 126,114" fill="none" stroke="#433429" stroke-width="2"/>
-              <circle cx="68" cy="124" r="4.5" fill="#ebc146"/>
-              <circle cx="90" cy="128" r="4.5" fill="#c8624b"/>
-              <circle cx="112" cy="123" r="4.5" fill="#6294b3"/>
+              <path d="M22,106 L40,64 L58,106 Z" fill="#f2c14e" stroke="#6e5a20" stroke-width="2.6" stroke-linejoin="round"/>
+              <g clip-path="url(#stegoHat)" stroke="#fdf6e3" stroke-width="6" fill="none"><path d="M16,95 L64,95"/><path d="M28,79 L54,79"/></g>
+              <circle cx="40" cy="63" r="7" fill="#f2c14e" stroke="#6e5a20" stroke-width="2.4"/>
+              <circle cx="146" cy="80" r="4.5" fill="#e2574c" stroke="#6c3124" stroke-width="1.4"/>
+              <rect x="150" y="96" width="8" height="8" rx="2.5" fill="#f2c14e" stroke="#6e5a20" stroke-width="1.4" transform="rotate(-18 154 100)"/>
             </svg>
           `),
         },
