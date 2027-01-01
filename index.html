@@ -1585,12 +1585,20 @@
         body: null,
         to: null,
         closeBtn: null,
+        SEEN_KEY: "card-message-sheet-seen-v1",
+        // Auto-open only the first time. After that, tap the message to reopen.
+        autoShown: false,
 
         init() {
           this.el = document.getElementById("messageSheet");
           this.body = document.getElementById("sheetBody");
           this.to = document.getElementById("sheetTo");
           this.closeBtn = document.getElementById("sheetCloseBtn");
+          try {
+            this.autoShown = window.localStorage.getItem(this.SEEN_KEY) === "1";
+          } catch (_) {
+            this.autoShown = false;
+          }
           if (!this.el) return;
           this.closeBtn.addEventListener("click", () => this.close());
           this.el.addEventListener("click", (e) => {
@@ -1610,6 +1618,13 @@
 
         get isOpen() {
           return !!this.el && !this.el.hidden;
+        },
+
+        markAutoShown() {
+          this.autoShown = true;
+          try {
+            window.localStorage.setItem(this.SEEN_KEY, "1");
+          } catch (_) {}
         },
 
         show() {
@@ -2046,6 +2061,7 @@
             const wasTap = this.totalMove < 6;
             const clickedDino = this.pointerTarget && this.pointerTarget.closest(".dino-popup-btn");
             const clickedCard = this.pointerTarget && this.pointerTarget.closest("#cardAssembly");
+            const clickedMessage = this.pointerTarget && this.pointerTarget.closest(".back-inside");
 
             this.isPointerDown = false;
             this.stage.classList.remove("is-dragging");
@@ -2057,7 +2073,12 @@
 
             if (wasTap) {
               if (!clickedDino && clickedCard) {
-                this.toggleOpen();
+                if (this.isOpen && clickedMessage) {
+                  // Tap the message page again to reopen the full-message sheet.
+                  MessageSheet.show();
+                } else {
+                  this.toggleOpen();
+                }
               }
             } else if (this.isOpen && !this.freeSpin) {
               // Release while open in reading mode -> spring smoothly back straight-on
@@ -2132,7 +2153,10 @@
           if (nextOpen && !wasOpen) {
             FireworksEngine.celebrate();
             this.sheetTimer = setTimeout(() => {
-              if (this.isOpen && InsideRightFitter.cramped) MessageSheet.show();
+              if (this.isOpen && InsideRightFitter.cramped && !MessageSheet.autoShown) {
+                MessageSheet.show();
+                MessageSheet.markAutoShown();
+              }
             }, 750);
           } else if (!nextOpen) {
             FireworksEngine.cancel();
@@ -2169,7 +2193,7 @@
             this.hintText.textContent = "Drag to spin 360° · Tap dinos · Tap card to close";
             this.freeSpinBtn.classList.add("is-shown");
           } else {
-            this.hintText.textContent = "Drag to peek 3D · Tap dinos · Tap card to close";
+            this.hintText.textContent = "Tap message to read · Drag to peek 3D · Tap card to close";
             this.freeSpinBtn.classList.add("is-shown");
           }
         },
