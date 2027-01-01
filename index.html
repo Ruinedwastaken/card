@@ -900,6 +900,117 @@
       font-size: 30px;
     }
 
+    /* Readable message sheet (auto-opens on small screens where the
+       inside page is too small for the full message) */
+    .message-sheet {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(30, 22, 16, 0.45);
+      -webkit-backdrop-filter: blur(2px);
+      backdrop-filter: blur(2px);
+      animation: sheet-fade 200ms ease-out;
+    }
+
+    .message-sheet[hidden] {
+      display: none;
+    }
+
+    @keyframes sheet-fade {
+      from { opacity: 0; }
+      to   { opacity: 1; }
+    }
+
+    .message-sheet-paper {
+      position: relative;
+      width: min(100%, 430px);
+      max-height: 88vh;
+      max-height: 88dvh;
+      display: flex;
+      flex-direction: column;
+      padding: 26px 24px 20px;
+      background-color: var(--paper-inside);
+      background-image: var(--paper-grain);
+      border: 1px solid var(--paper-border);
+      border-radius: 8px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+      color: var(--espresso);
+      animation: sheet-rise 240ms ease-out;
+    }
+
+    @keyframes sheet-rise {
+      from { opacity: 0; transform: translateY(10px) scale(0.98); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .message-sheet-frame {
+      position: absolute;
+      inset: 8px;
+      border: 1px solid rgba(200, 98, 75, 0.24);
+      border-radius: 5px;
+      pointer-events: none;
+    }
+
+    .message-sheet-ornament {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 14px;
+      color: var(--terracotta);
+      opacity: 0.8;
+    }
+
+    .message-sheet-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      font-family: var(--font-body);
+      font-size: clamp(14.5px, 3.9vw, 17px);
+      line-height: 1.55;
+      text-align: center;
+      white-space: pre-line;
+      overflow-wrap: break-word;
+      word-break: break-word;
+      padding: 0 4px;
+    }
+
+    .message-sheet-to {
+      flex: 0 0 auto;
+      margin-top: 14px;
+      padding-top: 10px;
+      border-top: 1px solid var(--divider-color);
+      font-family: var(--font-to);
+      font-size: clamp(26px, 7vw, 32px);
+      line-height: 1.2;
+      text-align: center;
+      color: var(--sage-deep);
+    }
+
+    .message-sheet-close {
+      flex: 0 0 auto;
+      align-self: center;
+      margin-top: 12px;
+      padding: 8px 20px;
+      border: 1px solid var(--paper-border);
+      border-radius: 999px;
+      background: var(--paper-front);
+      color: var(--espresso);
+      font-family: var(--font-ui);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .message-sheet-close:hover {
+      background: #fbf8f2;
+    }
+
     /* New Year fireworks overlay: above the card, never blocks taps */
     .fireworks-canvas {
       position: fixed;
@@ -1082,6 +1193,24 @@
       </div>
     </div>
   </main>
+
+  <!-- Full-message sheet for small screens (auto-opens when the card page is too small) -->
+  <div class="message-sheet" id="messageSheet" role="dialog" aria-modal="true" aria-label="Card message" hidden>
+    <div class="message-sheet-paper">
+      <div class="message-sheet-frame" aria-hidden="true"></div>
+      <div class="message-sheet-ornament" aria-hidden="true">
+        <span class="inside-ornament-line"></span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M12 2v5M12 17v5M2 12h5M17 12h5M4.9 4.9l3.5 3.5M15.6 15.6l3.5 3.5M19.1 4.9l-3.5 3.5M8.4 15.6l-3.5 3.5"/>
+          <circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/>
+        </svg>
+        <span class="inside-ornament-line"></span>
+      </div>
+      <div class="message-sheet-body" id="sheetBody"></div>
+      <div class="message-sheet-to" id="sheetTo"></div>
+      <button type="button" class="message-sheet-close" id="sheetCloseBtn">Back to card</button>
+    </div>
+  </div>
 
   <!-- Minimal bottom contextual hint + Free Spin toggle chip -->
   <div class="bottom-hud" id="bottomHud">
@@ -1386,6 +1515,8 @@
         toLayer: document.getElementById("msgToLayer"),
         toEl: document.getElementById("msgTo"),
 
+        cramped: false,
+
         fit() {
           const text = this.bodyEl.textContent || "";
           const weight = text.trim().length + (text.match(/\n/g) || []).length * 24;
@@ -1407,19 +1538,23 @@
 
           void this.inner.offsetHeight;
 
-          this.binaryFit(this.bodyEl, this.bodyLayer, Math.max(9, cardH * 0.022), cardH * (t < 0.2 ? 0.068 : 0.054));
+          const bodyPx = this.binaryFit(this.bodyEl, this.bodyLayer, Math.max(5, cardH * 0.011), cardH * (t < 0.2 ? 0.068 : 0.06));
           this.binaryFit(this.toEl, this.toLayer, Math.max(10, cardH * 0.026), cardH * (0.10 - t * 0.032));
+          // Too small to read comfortably (small phones): the sheet shows the full text.
+          this.cramped = bodyPx < 10.5 || this.bodyEl.offsetHeight > this.bodyLayer.clientHeight;
         },
 
         binaryFit(el, box, minPx, maxPx) {
-          const maxW = box.clientWidth - 2;
+          const maxW = box.clientWidth;
           const maxH = box.clientHeight - 2;
-          if (maxW <= 0 || maxH <= 0) return;
-          let lo = minPx, hi = maxPx, best = minPx;
+          if (maxW <= 0 || maxH <= 0) return minPx;
+          let lo = minPx, hi = Math.max(minPx, maxPx), best = minPx;
           for (let i = 0; i < 14; i++) {
             const mid = (lo + hi) / 2;
             el.style.fontSize = `${mid}px`;
-            if (el.scrollHeight <= maxH && el.scrollWidth <= maxW) {
+            // The element fills the box width, so check its own wrapping overflow.
+            const fitsW = el.scrollWidth <= Math.ceil(el.clientWidth) + 1;
+            if (el.offsetHeight <= maxH && fitsW) {
               best = mid;
               lo = mid + 0.5;
             } else {
@@ -1427,6 +1562,56 @@
             }
           }
           el.style.fontSize = `${best.toFixed(1)}px`;
+          return best;
+        },
+      };
+
+      /* ======================================================================
+         3a. FULL-MESSAGE SHEET (small screens)
+         ====================================================================== */
+      const MessageSheet = {
+        el: null,
+        body: null,
+        to: null,
+        closeBtn: null,
+
+        init() {
+          this.el = document.getElementById("messageSheet");
+          this.body = document.getElementById("sheetBody");
+          this.to = document.getElementById("sheetTo");
+          this.closeBtn = document.getElementById("sheetCloseBtn");
+          if (!this.el) return;
+          this.closeBtn.addEventListener("click", () => this.close());
+          this.el.addEventListener("click", (e) => {
+            if (e.target === this.el) this.close();
+          });
+          document.addEventListener(
+            "keydown",
+            (e) => {
+              if (e.key === "Escape" && this.isOpen) {
+                e.stopImmediatePropagation();
+                this.close();
+              }
+            },
+            true
+          );
+        },
+
+        get isOpen() {
+          return !!this.el && !this.el.hidden;
+        },
+
+        show() {
+          if (!this.el || this.isOpen) return;
+          this.body.textContent = CARD_CONFIG.message;
+          this.to.textContent = CARD_CONFIG.toLine;
+          this.el.hidden = false;
+          this.closeBtn.focus({ preventScroll: true });
+        },
+
+        close() {
+          if (!this.isOpen) return;
+          this.el.hidden = true;
         },
       };
 
@@ -1898,7 +2083,7 @@
           });
 
           document.addEventListener("keydown", (e) => {
-            if (e.key === "Escape" && this.isOpen) this.setOpen(false);
+            if (e.key === "Escape" && this.isOpen && !MessageSheet.isOpen) this.setOpen(false);
           });
         },
 
@@ -1932,10 +2117,15 @@
           this.velX = 0;
           this.velY = 0;
 
+          clearTimeout(this.sheetTimer);
           if (nextOpen && !wasOpen) {
             FireworksEngine.celebrate();
+            this.sheetTimer = setTimeout(() => {
+              if (this.isOpen && InsideRightFitter.cramped) MessageSheet.show();
+            }, 750);
           } else if (!nextOpen) {
             FireworksEngine.cancel();
+            MessageSheet.close();
           }
 
           if (nextOpen) {
@@ -2228,6 +2418,7 @@
         document.getElementById("msgBody").textContent = CARD_CONFIG.message;
         document.getElementById("msgTo").textContent = CARD_CONFIG.toLine;
 
+        MessageSheet.init();
         ThemeController.init();
         DinoAudioEngine.init();
         FireworksEngine.init();
