@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Tree Rex — 3D Card</title>
+  <title>New Year Rex — 3D Card</title>
 
   <!-- Google Fonts (graceful offline fallbacks apply automatically) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -164,7 +164,7 @@
       opacity: 1;
     }
 
-    /* Very subtle slow-drifting snow specks (Night Mode only) */
+    /* Very subtle slow-drifting festive sparkles (Night Mode only) */
     .ambient-snow {
       position: fixed;
       inset: 0;
@@ -183,9 +183,12 @@
       position: absolute;
       top: -12px;
       border-radius: 50%;
-      background: rgba(255, 248, 232, 0.55);
+      background: rgba(255, 214, 120, 0.7);
       animation: snow-drift linear infinite;
     }
+
+    .snow-speck:nth-child(3n) { background: rgba(255, 120, 110, 0.65); }
+    .snow-speck:nth-child(3n + 1) { background: rgba(120, 190, 255, 0.65); }
 
     @keyframes snow-drift {
       0% { transform: translate3d(0, -5vh, 0); opacity: 0; }
@@ -692,7 +695,7 @@
       will-change: transform, opacity;
     }
 
-    /* Pop-up cut-paper snow hill band */
+    /* Pop-up cut-paper hill band */
     .popup-hill {
       position: absolute;
       left: 0;
@@ -710,7 +713,7 @@
       display: block;
     }
 
-    /* Tiny paper-cut background stars/pines rising off the page */
+    /* Tiny paper-cut background stars & firework bursts rising off the page */
     .popup-decor {
       position: absolute;
       pointer-events: none;
@@ -896,12 +899,23 @@
       word-break: break-word;
       font-size: 30px;
     }
+
+    /* New Year fireworks overlay: above the card, never blocks taps */
+    .fireworks-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 4;
+    }
   </style>
 </head>
 <body>
-  <!-- Cozy Night Mode spotlight & subtle snow specks -->
+  <!-- Cozy Night Mode spotlight & subtle festive sparkles -->
   <div class="stage-spotlight" aria-hidden="true"></div>
   <div class="ambient-snow" id="ambientSnow" aria-hidden="true"></div>
+  <canvas class="fireworks-canvas" id="fireworksCanvas" aria-hidden="true"></canvas>
 
   <!-- Minimal top-left Reset View pill (shown only when rotated away) -->
   <div class="top-bar-left">
@@ -1023,9 +1037,9 @@
             <div class="edge edge-left"></div>
 
             <!-- Front Cover -->
-            <section class="face-plane cover-front" aria-label="Tree Rex front cover">
+            <section class="face-plane cover-front" aria-label="New Year Rex front cover">
               <div class="face-bg">
-                <img class="cover-img" id="coverImg" alt="Tree Rex Christmas card cover" src="" />
+                <img class="cover-img" id="coverImg" alt="New Year Rex card cover" src="" />
                 <div class="face-sheen"></div>
               </div>
             </section>
@@ -1085,12 +1099,12 @@
          Swap artwork (e.g. './assets/cover.webp'), fonts, text, & sound pools.
          ====================================================================== */
       const CARD_CONFIG = {
-        pageTitle: "Happy new years!",
+        pageTitle: "Happy New Year!",
 
-        // Leave '' to display the built-in Tree Rex inline SVG illustration
-        coverImage: "./assets/cover-newyear.jpg",
+        // Leave '' to display the built-in New Year Rex inline SVG illustration
+        coverImage: "./assets/cover-newyear.webp",
 
-        backTitle: "TREE REX PRESS",
+        backTitle: "NEW YEAR PRESS",
         backNote: "Handmade with love",
 
         fonts: {
@@ -1108,7 +1122,7 @@
         dinosaurs: [
           {
             id: "triceratops",
-            label: "Scarf Triceratops",
+            label: "Party Triceratops",
             slotClass: "dino-slot-left",
             shadowId: "shadowLeft",
             popZ: 22,
@@ -1118,7 +1132,7 @@
           },
           {
             id: "stegosaurus",
-            label: "Lights Stegosaurus",
+            label: "Firework Stegosaurus",
             slotClass: "dino-slot-right",
             shadowId: "shadowRight",
             popZ: 25,
@@ -1128,7 +1142,7 @@
           },
           {
             id: "trex",
-            label: "Hero Tree Rex",
+            label: "Party Rex",
             slotClass: "dino-slot-center",
             shadowId: "shadowCenter",
             popZ: 38,
@@ -1156,7 +1170,7 @@
       };
 
       /* ======================================================================
-         1. THEME & AMBIENT SNOW
+         1. THEME & AMBIENT SPARKLES
          ====================================================================== */
       const ThemeController = {
         key: "treerex-3d-theme",
@@ -1364,6 +1378,142 @@
       };
 
       /* ======================================================================
+         3b. NEW YEAR FIREWORKS OVERLAY (spam-proof)
+         ====================================================================== */
+      const FireworksEngine = {
+        canvas: null,
+        ctx: null,
+        particles: [],
+        bursts: [],
+        running: false,
+        lastFrame: 0,
+        lastTrigger: -Infinity,
+        cooldownMs: 900,
+        maxParticles: 900,
+        reducedMotion: false,
+
+        init() {
+          this.canvas = document.getElementById("fireworksCanvas");
+          if (!this.canvas) return;
+          this.ctx = this.canvas.getContext("2d");
+          this.reducedMotion =
+            typeof window.matchMedia === "function" &&
+            window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+          this.resize();
+          window.addEventListener("resize", () => this.resize(), { passive: true });
+        },
+
+        resize() {
+          if (!this.canvas) return;
+          const dpr = Math.min(2, window.devicePixelRatio || 1);
+          this.canvas.width = Math.round(window.innerWidth * dpr);
+          this.canvas.height = Math.round(window.innerHeight * dpr);
+          this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        },
+
+        // Called when the card starts to open. Ignores fast repeats (spam).
+        celebrate() {
+          if (this.reducedMotion || !this.ctx) return false;
+          const now = performance.now();
+          if (now - this.lastTrigger < this.cooldownMs) return false;
+          this.lastTrigger = now;
+
+          const colors = ["#f2c14e", "#e2574c", "#5aa9e6", "#86be69", "#ff8a5c", "#fff1c9"];
+          const room = Math.max(0, Math.floor((this.maxParticles - this.particles.length) / 120));
+          const launches = Math.min(3, room);
+          for (let i = 0; i < launches; i++) {
+            this.bursts.push({
+              at: now + 160 + i * 240,
+              x: (0.16 + Math.random() * 0.68) * window.innerWidth,
+              y: (0.12 + Math.random() * 0.34) * window.innerHeight,
+              color: colors[Math.floor(Math.random() * colors.length)],
+              accent: colors[Math.floor(Math.random() * colors.length)],
+            });
+          }
+          if (launches > 0) this.start();
+          return launches > 0;
+        },
+
+        cancel() {
+          this.bursts.length = 0;
+        },
+
+        start() {
+          if (this.running) return;
+          this.running = true;
+          this.lastFrame = performance.now();
+          requestAnimationFrame((t) => this.loop(t));
+        },
+
+        spawnBurst(b) {
+          const count = 46;
+          for (let i = 0; i < count; i++) {
+            const angle = (Math.PI * 2 * i) / count + Math.random() * 0.14;
+            const speed = 80 + Math.random() * 180;
+            this.particles.push({
+              x: b.x,
+              y: b.y,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed,
+              life: 1,
+              decay: 0.55 + Math.random() * 0.45,
+              size: 1.5 + Math.random() * 1.9,
+              color: Math.random() < 0.75 ? b.color : b.accent,
+            });
+          }
+          this.particles.push({
+            x: b.x, y: b.y, vx: 0, vy: 0, life: 1, decay: 2.8, size: 11, color: "#fff6dc", flash: true,
+          });
+        },
+
+        loop(now) {
+          const dt = Math.min(0.04, Math.max(0, (now - this.lastFrame) / 1000));
+          this.lastFrame = now;
+
+          while (this.bursts.length && this.bursts[0].at <= now) {
+            const b = this.bursts.shift();
+            if (this.particles.length < this.maxParticles) this.spawnBurst(b);
+          }
+
+          const ctx = this.ctx;
+          const w = window.innerWidth;
+          const h = window.innerHeight;
+          ctx.clearRect(0, 0, w, h);
+          ctx.globalCompositeOperation = "lighter";
+
+          const drag = Math.pow(0.955, dt * 60);
+          for (let i = this.particles.length - 1; i >= 0; i--) {
+            const p = this.particles[i];
+            p.life -= p.decay * dt;
+            if (p.life <= 0) {
+              this.particles.splice(i, 1);
+              continue;
+            }
+            p.vy += 140 * dt;
+            p.vx *= drag;
+            p.vy *= drag;
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+
+            ctx.globalAlpha = Math.max(0, Math.min(1, p.life));
+            ctx.fillStyle = p.color;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.flash ? p.size * p.life : p.size * (0.55 + p.life * 0.55), 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+          ctx.globalCompositeOperation = "source-over";
+
+          if (this.particles.length || this.bursts.length) {
+            requestAnimationFrame((t) => this.loop(t));
+          } else {
+            ctx.clearRect(0, 0, w, h);
+            this.running = false;
+          }
+        },
+      };
+
+      /* ======================================================================
          4. UNIFIED 3D ORBIT, OPEN/CLOSE, POP-UP & PHYSICS ENGINE (rAF)
          ====================================================================== */
       const Card3DEngine = {
@@ -1447,11 +1597,11 @@
         },
 
         renderPopups() {
-          // Tiny inline paper-cut stars & pines
+          // Tiny inline paper-cut stars & firework bursts
           this.decorEls.starA.innerHTML = DEFAULT_ASSETS.star("#ebc146");
           this.decorEls.starB.innerHTML = DEFAULT_ASSETS.star("#c8624b");
-          this.decorEls.pineA.innerHTML = DEFAULT_ASSETS.pine("#568346");
-          this.decorEls.pineB.innerHTML = DEFAULT_ASSETS.pine("#6da15a");
+          this.decorEls.pineA.innerHTML = DEFAULT_ASSETS.pine("#ebc146");
+          this.decorEls.pineB.innerHTML = DEFAULT_ASSETS.pine("#6294b3");
 
           const layer = document.getElementById("dinoLayer");
           layer.innerHTML = "";
@@ -1680,6 +1830,7 @@
 
         setOpen(nextOpen) {
           const now = performance.now();
+          const wasOpen = this.isOpen;
           this.clickTimes.push(now);
           this.clickTimes = this.clickTimes.filter((t) => now - t <= 650);
 
@@ -1697,6 +1848,12 @@
           this.targetOpenP = nextOpen ? 1 : 0;
           this.velX = 0;
           this.velY = 0;
+
+          if (nextOpen && !wasOpen) {
+            FireworksEngine.celebrate();
+          } else if (!nextOpen) {
+            FireworksEngine.cancel();
+          }
 
           if (nextOpen) {
             this.hoverX = 0;
@@ -1862,7 +2019,7 @@
         star: (color) =>
           `<svg viewBox="0 0 40 40" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg"><polygon points="20,3 24.5,14 36.5,15 27.5,22.5 30,34.5 20,28 10,34.5 12.5,22.5 3.5,15 15.5,14" fill="${color}" stroke="#fdfaf2" stroke-width="2.4" stroke-linejoin="round"/></svg>`,
         pine: (color) =>
-          `<svg viewBox="0 0 80 110" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg"><path d="M40,6 L14,48 L26,48 L10,82 L33,82 L33,102 L47,102 L47,82 L70,82 L54,48 L66,48 Z" fill="${color}" stroke="#fdfaf2" stroke-width="4" stroke-linejoin="round"/></svg>`,
+          `<svg viewBox="0 0 100 100" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg"><g stroke="${color}" stroke-width="8" stroke-linecap="round" fill="none"><path d="M50,50 L50,12"/><path d="M50,50 L77,23"/><path d="M50,50 L88,50"/><path d="M50,50 L77,77"/><path d="M50,50 L50,88"/><path d="M50,50 L23,77"/><path d="M50,50 L12,50"/><path d="M50,50 L23,23"/></g><circle cx="50" cy="50" r="8" fill="${color}"/></svg>`,
 
         cover: toUri(`
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 616" width="440" height="616">
@@ -1894,7 +2051,7 @@
             <circle cx="258" cy="298" r="7.5" fill="#c8624b" stroke="#433429" stroke-width="1.6"/>
             <circle cx="298" cy="282" r="7" fill="#ebc146" stroke="#433429" stroke-width="1.6"/>
             <!-- Playful hand-lettered TREE REX -->
-            <text x="220" y="502" text-anchor="middle" font-family="'Patrick Hand', 'Comic Sans MS', cursive" font-size="68" font-weight="700" fill="#c8624b" stroke="#433429" stroke-width="2" letter-spacing="4">TREE REX</text>
+            <text x="220" y="502" text-anchor="middle" font-family="'Patrick Hand', 'Comic Sans MS', cursive" font-size="52" font-weight="700" fill="#c8624b" stroke="#433429" stroke-width="2" letter-spacing="2">NEW YEAR REX</text>
           </svg>
         `),
 
@@ -1982,6 +2139,7 @@
 
         ThemeController.init();
         DinoAudioEngine.init();
+        FireworksEngine.init();
         Card3DEngine.init();
 
         if (document.fonts && document.fonts.ready) {
