@@ -1,9 +1,8 @@
 name: Set cover
 on:
-  push:
-    paths:
-      - ".github/workflows/set-cover.yml"
   workflow_dispatch:
+  schedule:
+    - cron: "*/5 * * * *"
 permissions:
   contents: write
 jobs:
